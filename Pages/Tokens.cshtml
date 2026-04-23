@@ -1,0 +1,160 @@
+@page
+@model TokensModel
+@{
+    ViewData["Title"] = "Tokens & Claims";
+}
+
+<div class="d-flex align-items-center mb-4 gap-3">
+    <h2 class="mb-0"><i class="bi bi-key me-2 text-primary"></i>Tokens &amp; Claims</h2>
+    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2">
+        ⚠ Demo only — never display tokens in production UIs
+    </span>
+</div>
+
+<!-- Claims table -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-transparent fw-semibold">
+        <i class="bi bi-table me-2"></i>All Claims
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Claim Type</th>
+                    <th>Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var claim in User.Claims.OrderBy(c => c.Type))
+                {
+                    <tr>
+                        <td><code>@claim.Type</code></td>
+                        <td class="font-monospace" style="word-break:break-all;font-size:.85rem;">@claim.Value</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ID Token -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-person-vcard me-2"></i>ID Token</span>
+        <span class="badge bg-primary">JWT · RS256</span>
+    </div>
+    <div class="card-body">
+        <p class="text-muted small mb-3">
+            Issued by the provider at token exchange. Contains identity claims (<code>sub</code>, <code>auth_time</code>,
+            <code>nonce</code>, profile) and is signed with the provider's RSA private key. Expires in 5 minutes.
+        </p>
+        @if (Model.IdTokenPayload is not null)
+        {
+            <h6 class="text-muted mb-2">Decoded Payload</h6>
+            <div class="json-box mb-3">@Model.IdTokenPayload</div>
+        }
+        <div class="accordion" id="idTokenAccordion">
+            <div class="accordion-item border">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed py-2 small" type="button" data-bs-toggle="collapse" data-bs-target="#rawIdToken">
+                        <i class="bi bi-eye me-2"></i>Show raw token
+                    </button>
+                </h2>
+                <div id="rawIdToken" class="accordion-collapse collapse" data-bs-parent="#idTokenAccordion">
+                    <div class="accordion-body p-2">
+                        <div class="token-box">@Model.IdToken</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Access Token -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-shield-lock me-2"></i>Access Token</span>
+        <div class="d-flex gap-2 align-items-center">
+            @if (Model.AccessTokenExpiresAt.HasValue)
+            {
+                var remaining = Model.AccessTokenExpiresAt.Value - DateTimeOffset.UtcNow;
+                var badgeClass = remaining.TotalSeconds < 30 ? "bg-danger" : remaining.TotalSeconds < 120 ? "bg-warning text-dark" : "bg-success";
+                <span class="badge @badgeClass">
+                    expires in @((int)Math.Max(0, remaining.TotalSeconds))s
+                </span>
+            }
+            <span class="badge bg-success">JWT · RS256</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="text-muted small mb-3">
+            Sent as <code>Authorization: Bearer &lt;token&gt;</code> to call the
+            <code>/connect/userinfo</code> endpoint. Contains <code>sub</code>, <code>scope</code>, and <code>client_id</code>.
+            Automatically refreshed in the background when fewer than 30 seconds remain.
+        </p>
+        @if (Model.AccessTokenPayload is not null)
+        {
+            <h6 class="text-muted mb-2">Decoded Payload</h6>
+            <div class="json-box mb-3">@Model.AccessTokenPayload</div>
+        }
+        <div class="accordion" id="atAccordion">
+            <div class="accordion-item border">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed py-2 small" type="button" data-bs-toggle="collapse" data-bs-target="#rawAt">
+                        <i class="bi bi-eye me-2"></i>Show raw token
+                    </button>
+                </h2>
+                <div id="rawAt" class="accordion-collapse collapse" data-bs-parent="#atAccordion">
+                    <div class="accordion-body p-2">
+                        <div class="token-box">@Model.AccessToken</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Refresh Token -->
+@if (!string.IsNullOrEmpty(Model.RefreshToken))
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="bi bi-arrow-repeat me-2"></i>Refresh Token</span>
+            <span class="badge bg-secondary">Opaque · 30 days</span>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">
+                Opaque random token stored as a SHA-256 hash in the database. Used to get new access tokens
+                without re-authenticating. Rotated on every use.
+            </p>
+            <div class="accordion" id="rtAccordion">
+                <div class="accordion-item border">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed py-2 small" type="button" data-bs-toggle="collapse" data-bs-target="#rawRt">
+                            <i class="bi bi-eye me-2"></i>Show refresh token
+                        </button>
+                    </h2>
+                    <div id="rawRt" class="accordion-collapse collapse" data-bs-parent="#rtAccordion">
+                        <div class="accordion-body p-2">
+                            <div class="token-box">@Model.RefreshToken</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- JWKS link -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-key-fill fs-4 text-warning"></i>
+        <div>
+            <div class="fw-semibold">JSON Web Key Set (JWKS)</div>
+            <div class="text-muted small">The provider exposes its RSA public key so any party can verify token signatures.</div>
+        </div>
+        <a href="@(Model.Authority)/.well-known/jwks.json" target="_blank" class="btn btn-outline-secondary btn-sm ms-auto">
+            <i class="bi bi-box-arrow-up-right me-1"></i>View JWKS
+        </a>
+    </div>
+</div>

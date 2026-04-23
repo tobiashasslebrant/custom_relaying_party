@@ -1,0 +1,136 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Home";
+}
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    var name = User.FindFirst("given_name")?.Value ?? User.FindFirst("preferred_username")?.Value ?? "User";
+    <div class="row justify-content-center">
+        <div class="col-lg-7 text-center py-4">
+            <div class="display-6 fw-bold mb-2">Welcome back, @name! 👋</div>
+            <p class="text-muted mb-4">You're authenticated via the custom OIDC provider.</p>
+            <div class="d-flex gap-3 justify-content-center flex-wrap">
+                <a href="/dashboard" class="btn btn-primary btn-lg"><i class="bi bi-person-circle me-2"></i>View Dashboard</a>
+                <a href="/tokens" class="btn btn-outline-secondary btn-lg"><i class="bi bi-key me-2"></i>Inspect Tokens</a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Hero -->
+    <div class="row justify-content-center mb-5">
+        <div class="col-lg-8 text-center">
+            <span class="badge bg-primary-subtle text-primary mb-3 px-3 py-2 fs-6">🔐 OpenID Connect Demo</span>
+            <h1 class="display-5 fw-bold mb-3">Custom OIDC Provider</h1>
+            <p class="lead text-muted mb-4">
+                A fully hand-crafted OIDC authorization server built with .NET 10 and ASP.NET Core Minimal APIs.
+                No third-party identity frameworks — just the spec.
+            </p>
+            <form method="post">
+                <button type="submit" asp-page-handler="Login" class="btn btn-primary btn-lg px-5 shadow-sm">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign in with OIDC Provider
+                </button>
+            </form>
+            <p class="text-muted small mt-3">
+                Uses <strong>Authorization Code flow</strong> + <strong>PKCE</strong> &middot;
+                Scopes: <code>openid profile email</code>
+            </p>
+        </div>
+    </div>
+
+    <hr class="my-4" />
+
+    <!-- OIDC flow walkthrough -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <h4 class="fw-semibold mb-4"><i class="bi bi-diagram-3 me-2 text-primary"></i>Authorization Code Flow with PKCE</h4>
+
+            <div class="flow-step" data-step="1">
+                <strong>Authorization Request</strong>
+                <p class="text-muted small mb-0">
+                    This app generates a random <code>code_verifier</code>, hashes it to a
+                    <code>code_challenge</code> (S256), and redirects the browser to the
+                    provider's <code>/connect/authorize</code>.
+                </p>
+            </div>
+
+            <div class="flow-step" data-step="2">
+                <strong>User Authenticates</strong>
+                <p class="text-muted small mb-0">
+                    The provider shows a login form. It validates credentials and stores the
+                    authorization request server-side — no tamper-able hidden fields.
+                </p>
+            </div>
+
+            <div class="flow-step" data-step="3">
+                <strong>Authorization Code</strong>
+                <p class="text-muted small mb-0">
+                    The provider generates a random code, stores its <strong>SHA-256 hash</strong>
+                    in the database, and redirects back here with <code>?code=…&state=…</code>.
+                </p>
+            </div>
+
+            <div class="flow-step" data-step="4">
+                <strong>Token Exchange</strong>
+                <p class="text-muted small mb-0">
+                    This app sends the code + original <code>code_verifier</code> to
+                    <code>/connect/token</code>. The provider verifies PKCE and returns
+                    an <strong>ID token</strong>, <strong>access token</strong>, and <strong>refresh token</strong>.
+                </p>
+            </div>
+
+            <div class="flow-step" data-step="5">
+                <strong>UserInfo Claims</strong>
+                <p class="text-muted small mb-0">
+                    The OIDC middleware calls <code>/connect/userinfo</code> with the bearer
+                    access token and merges <code>profile</code> and <code>email</code> claims
+                    into the user identity.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <h4 class="fw-semibold mb-4"><i class="bi bi-shield-check me-2 text-success"></i>Security Features</h4>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex gap-3 px-0">
+                    <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                    <div><strong>PKCE mandatory</strong><br /><span class="text-muted small">S256 only — prevents authorization code interception</span></div>
+                </li>
+                <li class="list-group-item d-flex gap-3 px-0">
+                    <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                    <div><strong>Server-side request state</strong><br /><span class="text-muted small">Auth params stored in DB, not hidden form fields</span></div>
+                </li>
+                <li class="list-group-item d-flex gap-3 px-0">
+                    <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                    <div><strong>Hashed codes &amp; tokens</strong><br /><span class="text-muted small">Auth codes and refresh tokens stored as SHA-256 hashes</span></div>
+                </li>
+                <li class="list-group-item d-flex gap-3 px-0">
+                    <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                    <div><strong>Single-use enforcement</strong><br /><span class="text-muted small">Atomic DB update prevents code/token replay</span></div>
+                </li>
+                <li class="list-group-item d-flex gap-3 px-0">
+                    <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                    <div><strong>RS256 signed tokens</strong><br /><span class="text-muted small">2048-bit RSA key, public key exposed via JWKS</span></div>
+                </li>
+                <li class="list-group-item d-flex gap-3 px-0">
+                    <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                    <div><strong>Refresh token rotation</strong><br /><span class="text-muted small">Each use invalidates the old token and issues a new one</span></div>
+                </li>
+            </ul>
+
+            <div class="mt-4">
+                <h6 class="text-muted mb-2">Provider endpoints</h6>
+                <div class="font-monospace small bg-white border rounded p-3">
+                    <div><span class="text-muted">Discovery</span> <a href="@(Model.Authority)/.well-known/openid-configuration" target="_blank" class="text-decoration-none">/.well-known/openid-configuration</a></div>
+                    <div><span class="text-muted">JWKS     </span> <a href="@(Model.Authority)/.well-known/jwks.json" target="_blank" class="text-decoration-none">/.well-known/jwks.json</a></div>
+                    <div><span class="text-muted">Authorize</span> /connect/authorize</div>
+                    <div><span class="text-muted">Token    </span> /connect/token</div>
+                    <div><span class="text-muted">UserInfo </span> /connect/userinfo</div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
