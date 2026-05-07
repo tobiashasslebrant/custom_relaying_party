@@ -124,11 +124,11 @@ else
             <div class="mt-4">
                 <h6 class="text-muted mb-2">Provider endpoints</h6>
                 <div class="font-monospace small bg-white border rounded p-3">
-                    <div><span class="text-muted">Discovery</span> <a href="@(Model.Authority)/.well-known/openid-configuration" target="_blank" class="text-decoration-none">/.well-known/openid-configuration</a></div>
-                    <div><span class="text-muted">JWKS     </span> <a href="@(Model.Authority)/.well-known/jwks.json" target="_blank" class="text-decoration-none">/.well-known/jwks.json</a></div>
-                    <div><span class="text-muted">Authorize</span> /connect/authorize</div>
-                    <div><span class="text-muted">Token    </span> /connect/token</div>
-                    <div><span class="text-muted">UserInfo </span> /connect/userinfo</div>
+                    <div><span class="text-muted">Discovery</span> <a href="@(Model.Authority)/.well-known/openid-configuration" target="_blank" class="text-decoration-none">@(Model.Authority)/.well-known/openid-configuration</a></div>
+                    <div><span class="text-muted">JWKS     </span> <a href="@(Model.Authority)/.well-known/jwks.json" target="_blank" class="text-decoration-none">@(Model.Authority)/.well-known/jwks.json</a></div>
+                    <div><span class="text-muted">Authorize</span> <a href="@(Model.Authority)/connect/authorize" target="_blank" class="text-decoration-none">@(Model.Authority)/connect/authorize</a></div>
+                    <div><span class="text-muted">Token    </span> <a href="@(Model.Authority)/connect/token" target="_blank" class="text-decoration-none">@(Model.Authority)/connect/token</a></div>
+                    <div><span class="text-muted">UserInfo </span> <a href="@(Model.Authority)/connect/userinfo" target="_blank" class="text-decoration-none">@(Model.Authority)/connect/userinfo</a></div>
                 </div>
             </div>
         </div>
